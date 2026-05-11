@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pitch Generator — AI Outreach Tool</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #07060a; --surface: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.07);
+      --text: #f0eee8; --muted: rgba(240,238,232,0.38); --orange: #FF6B2B;
+      --orange-dim: rgba(255,107,43,0.12); --code-bg: #0e0c10;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.7; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-size: 180px; opacity: 0.5; }
+    * { position: relative; z-index: 1; }
+
+    /* Nav */
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 56px; border-bottom: 1px solid var(--border); background: rgba(7,6,10,0.9); backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 100; }
+    .nav-name { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--text); text-decoration: none; }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-link { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+    .nav-link:hover { color: var(--text); }
+    .nav-cta { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 8px 18px; border-radius: 7px; background: var(--orange); color: #fff; text-decoration: none; transition: opacity 0.15s; }
+    .nav-cta:hover { opacity: 0.85; }
+
+    /* Shared */
+    .divider { height: 1px; background: var(--border); }
+    .fade-up { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .fade-up.visible { opacity: 1; transform: none; }
+    .tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); margin-bottom: 18px; }
+
+    /* Hero */
+    .hero-wrap { position: relative; overflow: hidden; }
+    .hero { padding: 110px 56px 100px; max-width: 1080px; margin: 0 auto; }
+
+    /* Animated orbs */
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+    .orb-1 { width: 480px; height: 480px; background: radial-gradient(circle, #FF6B2B 0%, transparent 70%); opacity: 0.13; top: -80px; right: 80px; animation: drift1 16s ease-in-out infinite alternate; }
+    .orb-2 { width: 360px; height: 360px; background: radial-gradient(circle, #FF2D7A 0%, transparent 70%); opacity: 0.10; top: 120px; right: 340px; animation: drift2 12s ease-in-out infinite alternate; }
+    .orb-3 { width: 280px; height: 280px; background: radial-gradient(circle, #8B2BFF 0%, transparent 70%); opacity: 0.09; top: 40px; right: 600px; animation: drift3 18s ease-in-out infinite alternate; }
+    @keyframes drift1 { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(-40px,30px) scale(1.07); } 100% { transform: translate(20px,-20px) scale(0.95); } }
+    @keyframes drift2 { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-40px) scale(1.1); } 100% { transform: translate(-20px,25px) scale(0.92); } }
+    @keyframes drift3 { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(-25px,35px) scale(1.05); } 100% { transform: translate(35px,-30px) scale(1.08); } }
+
+    .hero-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; display: flex; align-items: center; gap: 12px; }
+    .hero-eyebrow::before { content: ''; display: block; width: 32px; height: 1px; background: var(--orange); }
+    h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(52px, 7vw, 88px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.0; color: var(--text); margin-bottom: 32px; }
+    h1 em { font-style: normal; background: linear-gradient(135deg, #FF6B2B 0%, #FF2D7A 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero-desc { font-size: 18px; color: var(--muted); max-width: 560px; line-height: 1.75; margin-bottom: 40px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 44px; }
+    .pill { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+    .pill.hot { border-color: rgba(255,107,43,0.3); color: rgba(255,150,90,0.9); background: var(--orange-dim); }
+    .hero-actions { display: flex; gap: 12px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; padding: 12px 22px; border-radius: 8px; text-decoration: none; transition: all 0.15s; }
+    .btn-primary { background: var(--orange); color: #fff; }
+    .btn-primary:hover { opacity: 0.85; }
+
+    /* Overview */
+    .overview { padding: 88px 56px; max-width: 1080px; margin: 0 auto; }
+    .overview-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 52px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; transition: border-color 0.2s; }
+    .card:hover { border-color: rgba(255,107,43,0.2); }
+    .card-num { font-family: Georgia, serif; font-size: 36px; font-weight: 700; color: var(--orange); opacity: 0.4; line-height: 1; margin-bottom: 16px; }
+    .card h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .card p { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+    /* Sections */
+    .section { padding: 88px 56px; max-width: 1080px; margin: 0 auto; }
+    h2 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(28px, 3.5vw, 42px); font-weight: 700; letter-spacing: -0.025em; color: var(--text); margin-bottom: 16px; line-height: 1.15; }
+    .section-desc { font-size: 15px; color: var(--muted); max-width: 500px; line-height: 1.75; margin-bottom: 48px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+    .col-text h2 { margin-bottom: 14px; }
+    .col-text p { font-size: 14px; color: var(--muted); line-height: 1.8; margin-bottom: 14px; }
+    .col-text p:last-child { margin-bottom: 0; }
+
+    /* Code */
+    .code-block { border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .code-dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .code-file { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255,255,255,0.3); font-family: 'SF Mono', Menlo, 'Courier New', monospace; }
+    pre[class*="language-"] { margin: 0 !important; border-radius: 0 !important; background: var(--code-bg) !important; font-size: 12.5px !important; line-height: 1.7 !important; padding: 24px 20px !important; overflow-x: auto; }
+    code[class*="language-"] { font-family: 'SF Mono', Menlo, 'Courier New', monospace !important; }
+
+    /* Architecture */
+    .arch { display: flex; flex-direction: column; gap: 12px; }
+    .arch-row { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: start; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: border-color 0.2s; }
+    .arch-row:hover { border-color: rgba(255,107,43,0.18); }
+    .arch-badge { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 5px; text-align: center; display: block; }
+    .badge-api   { background: rgba(255,107,43,0.1); color: #FF8F5E; border: 1px solid rgba(255,107,43,0.2); }
+    .badge-gcp   { background: rgba(66,133,244,0.1); color: #6EA8F7; border: 1px solid rgba(66,133,244,0.2); }
+    .badge-data  { background: rgba(52,168,83,0.1);  color: #5DC874; border: 1px solid rgba(52,168,83,0.2); }
+    .badge-mail  { background: rgba(234,67,53,0.1);  color: #F07B72; border: 1px solid rgba(234,67,53,0.2); }
+    .badge-infra { background: rgba(156,106,222,0.1);color: #B88CE8; border: 1px solid rgba(156,106,222,0.2); }
+    .arch-text h4 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .arch-text p  { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+    /* CTA */
+    .cta { padding: 100px 56px; text-align: center; }
+    .cta h2 { margin-bottom: 14px; }
+    .cta p  { font-size: 16px; color: var(--muted); margin-bottom: 36px; }
+    .cta .hero-actions { justify-content: center; }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); padding: 26px 56px; display: flex; align-items: center; justify-content: flex-end; }
+    footer a { font-size: 12px; color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 800px) {
+      nav { padding: 18px 24px; }
+      .nav-links .nav-link { display: none; }
+      .hero, .overview, .section, .cta { padding-left: 24px; padding-right: 24px; }
+      h1 { font-size: 44px; }
+      .two-col { grid-template-columns: 1fr; gap: 36px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .arch-row { grid-template-columns: 1fr; }
+      footer { padding: 20px 24px; }
+      .orb { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-name">AI Projects</a>
+  <div class="nav-links">
+    <a href="#how" class="nav-link">How it works</a>
+    <a href="#arch" class="nav-link">Architecture</a>
+    <a href="https://pitch-app-bbfs.onrender.com" target="_blank" class="nav-cta">View Live →</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero-wrap">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="hero fade-up">
+    <div class="hero-eyebrow">AI-Powered Outreach Tool</div>
+    <h1>Pitch<br><em>Generator</em></h1>
+    <p class="hero-desc">A production AI application built on the Anthropic API — automating personalised music industry outreach with a multi-layer prompt system and an autonomous agent that runs the full cycle without manual input per contact.</p>
+    <div class="pills">
+      <span class="pill hot">Anthropic API</span>
+      <span class="pill hot">Claude Tool-use</span>
+      <span class="pill hot">Prompt Engineering</span>
+      <span class="pill">Python</span>
+      <span class="pill">Flask</span>
+      <span class="pill">Google Cloud</span>
+      <span class="pill">Google Sheets API</span>
+      <span class="pill">Gmail API</span>
+      <span class="pill">OAuth 2.0</span>
+      <span class="pill">Render</span>
+    </div>
+    <div class="hero-actions">
+      <a href="https://pitch-app-bbfs.onrender.com" target="_blank" class="btn btn-primary">Open App →</a>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Overview -->
+<div class="overview fade-up">
+  <span class="tag">Overview</span>
+  <h2>Outreach that reads like a human wrote it</h2>
+  <p class="section-desc">Music management involves pitching artists to playlist curators, blogs, and press — outreach that needs to feel personal and human at volume. The generator replaced hours of manual writing with a system that produces emails indistinguishable from hand-written copy, and an agent that handles the full batch cycle end-to-end.</p>
+  <div class="overview-grid">
+    <div class="card">
+      <div class="card-num">01</div>
+      <h3>Single Pitch Generator</h3>
+      <p>Fill in recipient and release details via a web form. Claude generates a personalised, ready-to-send email with a subject line in under five seconds.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">02</div>
+      <h3>Autonomous Pitch Agent</h3>
+      <p>An agentic workflow reads the full contact list from Google Sheets, generates a tailored pitch per contact, and logs every output back — no manual input per contact required.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">03</div>
+      <h3>Gmail Integration</h3>
+      <p>Send individual pitches or dispatch to all contacts at once. Sent status is written back to Google Sheets on delivery, keeping the sheet as the live source of truth.</p>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Prompt Engineering -->
+<div class="section fade-up" id="how">
+  <span class="tag">Prompt Engineering</span>
+  <div class="two-col">
+    <div class="col-text">
+      <h2>A prompt system engineered to write like a person</h2>
+      <p>The core of the generator is a multi-layer system prompt. It embeds artist context as background knowledge, uses few-shot examples drawn from real outreach emails to calibrate tone, and applies explicit behavioural rules — ALWAYS and NEVER constraints — to control the output without over-constraining it.</p>
+      <p>A guard rail prevents hallucination: Claude is instructed to use only information explicitly provided in the input fields, never to infer or fill gaps. The result is emails that read as hand-written but never fabricate details that weren't given.</p>
+      <p style="font-size:13px;color:rgba(240,238,232,0.22);font-style:italic;">The few-shot examples are the most important signal. Instructions alone rarely fix tone — showing the model real examples is what makes the outputs actually sendable.</p>
+    </div>
+    <div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#ffbd2e"></div><div class="dot" style="background:#28ca42"></div></div>
+          <span class="code-file">pitchgenerator.py</span>
+        </div>
+        <pre><code class="language-python">system_prompt = """
+# ── Context layer ──────────────────────
+# Artist background baked in as reference
+# knowledge. Drawn from naturally — never
+# dumped verbatim into the output.
+
+You are writing on behalf of [Management Co].
+[Artist] is a UK singer-songwriter. Their sound
+sits in alternative R&B with a soulful edge —
+honest, introspective, vocally led.
+
+# ── Few-shot examples ──────────────────
+# Real emails, not invented ones.
+# This is what fixes tone more than
+# any instruction ever could.
+
+&lt;example_1&gt;
+Hey Jamie,
+
+I've been following your curation work and
+thought you might connect with this one.
+
+[Artist] is a UK singer-songwriter —
+honest alternative R&amp;B with a soulful edge.
+Their debut EP just dropped...
+&lt;/example_1&gt;
+
+# ── Behavioural rules ──────────────────
+ALWAYS:
+- Sound like a real person in the industry
+- Reference something specific about the recipient
+- 3 to 4 short paragraphs maximum
+- End with a soft close that doesn't demand
+  a response
+
+NEVER:
+- Make an explicit ask
+- Use 'I hope this finds you well'
+- Oversell — one or two credentials maximum
+
+# ── Guard rail ─────────────────────────
+Only use information explicitly provided in
+the input fields. Do not assume, infer, or
+fill in details that haven't been given.
+"""</code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Agent -->
+<div class="section fade-up">
+  <span class="tag">Agentic Workflow</span>
+  <div class="two-col">
+    <div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#ffbd2e"></div><div class="dot" style="background:#28ca42"></div></div>
+          <span class="code-file">agent.py</span>
+        </div>
+        <pre><code class="language-python"># Three tools Claude can call to run
+# the full outreach cycle autonomously.
+tools = [
+    {
+        "name": "get_contacts",
+        "description": "Reads all contacts from "
+                       "the Google Sheet.",
+    },
+    {
+        "name": "generate_pitch",
+        "description": "Generates a personalised pitch "
+                       "email for a given contact.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "recipient_name": {"type": "string"},
+                "recipient_role": {"type": "string"},
+                "recipient_type": {"type": "string"}
+            }
+        }
+    },
+    {
+        "name": "log_pitch",
+        "description": "Logs the generated pitch "
+                       "back to Google Sheets.",
+    }
+]
+
+# ── Agent loop ──────────────────────────
+# Claude decides what to call and when.
+# Runs until it signals end_turn.
+
+while True:
+    response = client.messages.create(
+        model="claude-sonnet-4-5",
+        max_tokens=4096,
+        tools=tools,
+        messages=messages
+    )
+
+    if response.stop_reason == "end_turn":
+        break  # Agent finished
+
+    # Feed results back as user messages
+    # so Claude can continue the chain.
+    tool_results = []
+    for block in response.content:
+        if block.type == "tool_use":
+            result = run_tool(block.name, block.input)
+            tool_results.append({
+                "type":        "tool_result",
+                "tool_use_id": block.id,
+                "content":     result
+            })
+
+    messages.append({
+        "role": "user", "content": tool_results
+    })</code></pre>
+      </div>
+    </div>
+    <div class="col-text">
+      <h2>An agent that runs the full cycle on its own</h2>
+      <p>The pitch agent uses Claude's tool-use API to orchestrate a multi-step workflow with no hardcoded sequencing. Claude is given three tools and a task — it decides which tools to call, in what order, and when it's done.</p>
+      <p>The key pattern is the tool-result loop: each tool call is executed server-side, and the result is fed back into the conversation as a user message. Claude reads it and continues — pulling contacts, generating and logging pitches one by one — until it has processed every contact and signals end_turn.</p>
+      <p>The agent runs locally rather than via the deployed web app due to memory constraints on Render's free tier. The web app handles single-pitch generation; the agent handles batch runs.</p>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Architecture -->
+<div class="section fade-up" id="arch">
+  <span class="tag">Architecture</span>
+  <h2>How the pieces connect</h2>
+  <p class="section-desc">A Flask backend ties together five external services. Each handles a distinct part of the workflow.</p>
+  <div class="arch">
+    <div class="arch-row">
+      <span class="arch-badge badge-api">Anthropic API</span>
+      <div class="arch-text">
+        <h4>Claude — claude-sonnet-4-5</h4>
+        <p>Handles all text generation — both the single-pitch generator and the autonomous agent. Same underlying model, different prompt structures and call patterns: standard completion vs. tool-use loop.</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-badge badge-gcp">Google Cloud</span>
+      <div class="arch-text">
+        <h4>Service accounts, OAuth credentials, API enablement</h4>
+        <p>Both Google integrations (Sheets and Gmail) run through a Google Cloud project. Service account credentials authenticate the Sheets connection; OAuth 2.0 client credentials handle Gmail. API enablement and credential management are handled in the Google Cloud Console.</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-badge badge-data">Google Sheets</span>
+      <div class="arch-text">
+        <h4>Contact database and output log</h4>
+        <p>Acts as the CRM. The agent reads contacts via gspread and writes generated pitches, subject lines, and sent status back on completion — keeping the sheet as the live record of every run.</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-badge badge-mail">Gmail API</span>
+      <div class="arch-text">
+        <h4>Email delivery</h4>
+        <p>Pitches are sent as HTML-formatted emails. The web app supports individual send and bulk dispatch across all contacts. Sent status is written back to Google Sheets on each delivery.</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <span class="arch-badge badge-infra">Render</span>
+      <div class="arch-text">
+        <h4>Deployment</h4>
+        <p>Web app deployed on Render with environment variable management for API keys and a Google Cloud service account credentials file. Gunicorn serves the Flask app in production.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="cta fade-up">
+  <span class="tag">Live</span>
+  <h2>See it running</h2>
+  <p>The web app is deployed on Render. The single pitch generator is live and functional.</p>
+  <div class="hero-actions" style="justify-content:center">
+    <a href="https://pitch-app-bbfs.onrender.com" target="_blank" class="btn btn-primary">Open App →</a>
+  </div>
+</div>
+
+<footer>
+  <a href="mailto:joshua_kwadu@hotmail.com">joshua_kwadu@hotmail.com</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
